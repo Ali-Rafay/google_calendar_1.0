@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYC Real Estate Finder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* ===== RESET & BASE ===== */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f4f8;
+            color: #1a202c;
+            min-height: 100vh;
+        }
+
+        /* ===== LAYOUT ===== */
+        .page-header {
+            background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 100%);
+            color: #fff;
+            padding: 2.5rem 2rem 2rem;
+            text-align: center;
+        }
+        .page-header h1 { font-size: 2.2rem; font-weight: 700; margin-bottom: .4rem; }
+        .page-header p  { opacity: .85; font-size: 1.05rem; }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 6rem; }
+
+        /* ===== SEARCH CARD ===== */
+        .search-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 1.8rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,.08);
+            margin-bottom: 2rem;
+        }
+        .search-card h2 { font-size: 1.2rem; margin-bottom: 1.2rem; color: #2b6cb0; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.2rem; }
+        .form-group label { display: block; font-size: .85rem; font-weight: 600; color: #4a5568; margin-bottom: .3rem; }
+        .form-group input,
+        .form-group select {
+            width: 100%; padding: .6rem .8rem;
+            border: 1.5px solid #e2e8f0; border-radius: 8px;
+            font-size: .95rem; transition: border-color .2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus { outline: none; border-color: #2b6cb0; }
+        .btn-search {
+            background: #2b6cb0; color: #fff;
+            border: none; border-radius: 8px;
+            padding: .7rem 2rem; font-size: 1rem; font-weight: 600;
+            cursor: pointer; transition: background .2s;
+        }
+        .btn-search:hover { background: #1a4e8a; }
+
+        /* ===== FEATURE CARDS ===== */
+        .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+        .feature-card {
+            background: #fff; border-radius: 14px;
+            padding: 1.4rem 1.2rem; text-align: center;
+            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+        }
+        .feature-icon { font-size: 2rem; margin-bottom: .6rem; }
+        .feature-card h3 { font-size: 1rem; margin-bottom: .4rem; color: #2d3748; }
+        .feature-card p  { font-size: .88rem; color: #718096; line-height: 1.5; }
+
+        /* ===== STATS ===== */
+        .stats-card {
+            background: linear-gradient(135deg, #2b6cb0, #553c9a);
+            border-radius: 16px; padding: 1.8rem;
+            color: #fff; margin-bottom: 2rem;
+        }
+        .stats-card h3 { margin-bottom: 1.2rem; font-size: 1.1rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1rem; }
+        .stat-item { text-align: center; }
+        .stat-number { font-size: 2rem; font-weight: 700; }
+        .stat-label  { font-size: .8rem; opacity: .85; margin-top: .2rem; }
+
+        /* ===== CHAT WIDGET ===== */
+        #chatWidget { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 1000; }
+
+        .chat-button {
+            width: 62px; height: 62px; border-radius: 50%;
+            background: linear-gradient(135deg, #2b6cb0, #553c9a);
+            border: none; color: #fff; cursor: pointer;
+            box-shadow: 0 6px 24px rgba(43,108,176,.45);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.6rem;
+            transition: transform .2s, box-shadow .2s;
+        }
+        .chat-button:hover { transform: scale(1.08); box-shadow: 0 8px 30px rgba(43,108,176,.55); }
+
+        .chat-window {
+            display: none;
+            flex-direction: column;
+            position: absolute; bottom: 76px; right: 0;
+            width: 390px; height: 600px;
+            background: #fff; border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,.18);
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .chat-window.open { display: flex; }
+
+        /* Header */
+        .chat-header {
+            background: linear-gradient(135deg, #1a365d, #2b6cb0);
+            color: #fff; padding: .9rem 1.1rem;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-shrink: 0;
+        }
+        .chat-header-left { display: flex; align-items: center; gap: .7rem; }
+        .chat-avatar { font-size: 1.5rem; }
+        .chat-header h3 { font-size: 1rem; font-weight: 700; }
+        .chat-header .status { font-size: .75rem; opacity: .8; margin-top: .1rem; }
+        .close-btn {
+            background: rgba(255,255,255,.2); border: none;
+            color: #fff; width: 28px; height: 28px; border-radius: 50%;
+            cursor: pointer; font-size: 1rem; display: flex;
+            align-items: center; justify-content: center;
+        }
+        .close-btn:hover { background: rgba(255,255,255,.35); }
+
+        /* Quick actions */
+        .quick-actions {
+            display: flex; gap: .5rem; padding: .7rem .9rem;
+            background: #f7fafc; border-bottom: 1px solid #e2e8f0;
+            overflow-x: auto; flex-shrink: 0;
+        }
+        .quick-actions::-webkit-scrollbar { display: none; }
+        .qa-btn {
+            white-space: nowrap; background: #fff;
+            border: 1.5px solid #2b6cb0; color: #2b6cb0;
+            border-radius: 20px; padding: .3rem .8rem;
+            font-size: .78rem; font-weight: 600; cursor: pointer;
+            transition: all .15s;
+        }
+        .qa-btn:hover { background: #2b6cb0; color: #fff; }
+
+        /* Messages */
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: .9rem;
+            display: flex; flex-direction: column; gap: .75rem;
+            scroll-behavior: smooth;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: #cbd5e0; border-radius: 4px; }
+
+        .msg { display: flex; gap: .5rem; max-width: 90%; }
+        .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+        .msg.bot  { align-self: flex-start; }
+
+        .msg-avatar { font-size: 1.2rem; flex-shrink: 0; margin-top: .15rem; }
+
+        .msg-bubble {
+            padding: .65rem .9rem; border-radius: 14px;
+            font-size: .88rem; line-height: 1.55;
+            word-break: break-word;
+        }
+        .msg.user .msg-bubble {
+            background: linear-gradient(135deg, #2b6cb0, #553c9a);
+            color: #fff; border-bottom-right-radius: 4px;
+        }
+        .msg.bot .msg-bubble {
+            background: #f0f4f8; color: #1a202c;
+            border-bottom-left-radius: 4px; border: 1px solid #e2e8f0;
+        }
+
+        /* Markdown inside bubbles */
+        .msg-bubble strong { font-weight: 700; }
+        .msg-bubble em { font-style: italic; }
+        .msg-bubble ul  { padding-left: 1.1rem; margin: .35rem 0; }
+        .msg-bubble li  { margin: .15rem 0; }
+        .msg-bubble code {
+            background: rgba(0,0,0,.08); padding: .1rem .35rem;
+            border-radius: 4px; font-family: monospace; font-size: .82rem;
+        }
+        .msg.user .msg-bubble code { background: rgba(255,255,255,.25); }
+        .msg-bubble hr { border: none; border-top: 1px solid #e2e8f0; margin: .5rem 0; }
+        .msg-bubble p  { margin: .2rem 0; }
+
+        /* Typing indicator */
+        .typing { display: none; align-self: flex-start; }
+        .typing.show { display: flex; }
+        .typing-dots { display: flex; gap: 4px; padding: .6rem .9rem; background: #f0f4f8; border-radius: 14px; border: 1px solid #e2e8f0; }
+        .typing-dots span {
+            width: 7px; height: 7px; background: #718096; border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: .2s; }
+        .typing-dots span:nth-child(3) { animation-delay: .4s; }
+        @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-6px)} }
+
+        /* Input area */
+        .chat-input-area {
+            border-top: 1px solid #e2e8f0; padding: .7rem .9rem;
+            flex-shrink: 0; background: #fff;
+        }
+        .input-row { display: flex; gap: .5rem; }
+        #chatInput {
+            flex: 1; padding: .6rem .9rem;
+            border: 1.5px solid #e2e8f0; border-radius: 24px;
+            font-size: .9rem; outline: none; transition: border-color .2s;
+        }
+        #chatInput:focus { border-color: #2b6cb0; }
+        .send-btn {
+            width: 40px; height: 40px; border-radius: 50%;
+            background: linear-gradient(135deg, #2b6cb0, #553c9a);
+            border: none; color: #fff; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; transition: opacity .2s;
+        }
+        .send-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .reset-btn {
+            background: none; border: none; color: #718096;
+            font-size: .78rem; cursor: pointer; margin-top: .4rem;
+            text-decoration: underline;
+        }
+        .reset-btn:hover { color: #2b6cb0; }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .chat-window { width: calc(100vw - 2rem); right: -0.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="page-header">
+    <h1>🏙️ NYC Real Estate Finder</h1>
+    <p>Find your perfect property with AI-powered neighborhood insights</p>
+</div>
+
+<div class="container">
+
+    <!-- Search -->
+    <div class="search-card">
+        <h2>🔍 Search Properties</h2>
+        <form action="/search" method="GET">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Min Price</label>
+                    <input type="number" name="min_price" placeholder="e.g. 300000">
+                </div>
+                <div class="form-group">
+                    <label>Max Price</label>
+                    <input type="number" name="max_price" placeholder="e.g. 1000000">
+                </div>
+                <div class="form-group">
+                    <label>Bedrooms</label>
+                    <input type="number" name="beds" placeholder="e.g. 2">
+                </div>
+                <div class="form-group">
+                    <label>Borough</label>
+                    <select name="borough">
+                        <option value="">All Boroughs</option>
+                        <option>Manhattan</option>
+                        <option>Brooklyn</option>
+                        <option>Queens</option>
+                        <option>Bronx</option>
+                        <option>Staten Island</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn-search">Search Properties</button>
+        </form>
+    </div>
+
+    <!-- Features -->
+    <div class="features">
+        <div class="feature-card"><div class="feature-icon">🏫</div><h3>School Proximity</h3><p>Find properties near top schools with distance calculations</p></div>
+        <div class="feature-card"><div class="feature-icon">🏥</div><h3>Healthcare Access</h3><p>Locate nearby hospitals and health facilities</p></div>
+        <div class="feature-card"><div class="feature-icon">🚇</div><h3>Transit Options</h3><p>Properties with easy subway station access</p></div>
+        <div class="feature-card"><div class="feature-icon">🛡️</div><h3>Safety Analysis</h3><p>Crime statistics and safety metrics per neighborhood</p></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-card">
+        <h3>📊 Our Database</h3>
+        <div class="stats-grid">
+            <div class="stat-item"><div class="stat-number">4,801</div><div class="stat-label">Properties</div></div>
+            <div class="stat-item"><div class="stat-number">1,821</div><div class="stat-label">Schools</div></div>
+            <div class="stat-item"><div class="stat-number">78</div><div class="stat-label">Hospitals</div></div>
+            <div class="stat-item"><div class="stat-number">496</div><div class="stat-label">Transit Stations</div></div>
+            <div class="stat-item"><div class="stat-number">50K+</div><div class="stat-label">Crime Records</div></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ===== CHAT WIDGET ===== -->
+<div id="chatWidget">
+    <div id="chatWindow" class="chat-window">
+        <div class="chat-header">
+            <div class="chat-header-left">
+                <div class="chat-avatar">🤖</div>
+                <div>
+                    <h3>AI Real Estate Assistant</h3>
+                    <div class="status" id="chatStatus">● Online</div>
+                </div>
+            </div>
+            <button class="close-btn" id="closeChat">✕</button>
+        </div>
+
+        <div class="quick-actions">
+            <button class="qa-btn" data-q="Show me 2 bedroom apartments in Brooklyn">2BR Brooklyn</button>
+            <button class="qa-btn" data-q="Find properties under $600,000 in Queens">Under $600K Queens</button>
+            <button class="qa-btn" data-q="3 bedroom house in Staten Island under $1,000,000">3BR Staten Island</button>
+            <button class="qa-btn" data-q="What's the crime rate near the first property?">Crime rate?</button>
+            <button class="qa-btn" data-q="Are there schools nearby?">Nearby schools?</button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="msg bot">
+                <div class="msg-avatar">🤖</div>
+                <div class="msg-bubble">
+                    <strong>Hi! I'm your NYC Real Estate Assistant!</strong><br><br>
+                    I can help you:<br>
+                    🔍 Search properties by price, beds, borough<br>
+                    🛡️ Check crime rates in any area<br>
+                    🏫 Find nearby schools, hospitals & transit<br>
+                    📅 Book property viewings<br><br>
+                    <em>Try: "3 bedroom apartment in Manhattan under $2M"</em>
+                </div>
+            </div>
+        </div>
+
+        <div class="msg bot typing" id="typingIndicator">
+            <div class="msg-avatar">🤖</div>
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+        </div>
+
+        <div class="chat-input-area">
+            <div class="input-row">
+                <input type="text" id="chatInput" placeholder="Ask me anything…" autocomplete="off">
+                <button class="send-btn" id="sendBtn">➤</button>
+            </div>
+            <button class="reset-btn" id="resetBtn">🔄 Start new conversation</button>
+        </div>
+    </div>
+
+    <button class="chat-button" id="chatToggle" title="Chat with AI Assistant">💬</button>
+</div>
+
+<script>
+(function () {
+    const toggle    = document.getElementById('chatToggle');
+    const window_   = document.getElementById('chatWindow');
+    const closeBtn  = document.getElementById('closeChat');
+    const messages  = document.getElementById('chatMessages');
+    const input     = document.getElementById('chatInput');
+    const sendBtn   = document.getElementById('sendBtn');
+    const resetBtn  = document.getElementById('resetBtn');
+    const typing    = document.getElementById('typingIndicator');
+    const status    = document.getElementById('chatStatus');
+
+    let sessionId = 'sess_' + Math.random().toString(36).slice(2);
+    let busy = false;
+
+    // Toggle chat window
+    toggle.addEventListener('click', () => {
+        window_.classList.toggle('open');
+        if (window_.classList.contains('open')) input.focus();
+    });
+    closeBtn.addEventListener('click', () => window_.classList.remove('open'));
+
+    // Quick action buttons
+    document.querySelectorAll('.qa-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            input.value = btn.dataset.q;
+            sendMessage();
+        });
+    });
+
+    // Send on enter
+    input.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+    });
+    sendBtn.addEventListener('click', sendMessage);
+    resetBtn.addEventListener('click', resetConversation);
+
+    // ---- Simple markdown → HTML ----
+    function md(text) {
+        return text
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            // Bold
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            // Italic
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')
+            .replace(/_(.+?)_/g, '<em>$1</em>')
+            // Inline code
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            // HR
+            .replace(/^---$/gm, '<hr>')
+            // Bullet lists
+            .replace(/^[ \t]*[•\-\*] (.+)$/gm, '<li>$1</li>')
+            .replace(/(<li>[\s\S]+?<\/li>)/g, '<ul>$1</ul>')
+            // Numbered list lines
+            .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+            // Line breaks
+            .replace(/\n/g, '<br>');
+    }
+
+    function addMessage(text, role) {
+        const wrapper = document.createElement('div');
+        wrapper.className = `msg ${role}`;
+
+        const avatar = document.createElement('div');
+        avatar.className = 'msg-avatar';
+        avatar.textContent = role === 'user' ? '👤' : '🤖';
+
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+
+        if (role === 'bot') {
+            bubble.innerHTML = md(text);
+        } else {
+            // User messages: just text, escaped
+            bubble.textContent = text;
+        }
+
+        wrapper.appendChild(avatar);
+        wrapper.appendChild(bubble);
+        messages.appendChild(wrapper);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setTyping(show) {
+        typing.classList.toggle('show', show);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function setBusy(val) {
+        busy = val;
+        sendBtn.disabled = val;
+        input.disabled = val;
+        status.textContent = val ? '● Thinking…' : '● Online';
+    }
+
+    async function sendMessage() {
+        const text = input.value.trim();
+        if (!text || busy) return;
+        input.value = '';
+
+        addMessage(text, 'user');
+        setBusy(true);
+        setTyping(true);
+
+        try {
+            const res = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text, session_id: sessionId })
+            });
+            const data = await res.json();
+            setTyping(false);
+
+            if (data.error) {
+                addMessage('❌ Error: ' + data.error, 'bot');
+            } else {
+                addMessage(data.response, 'bot');
+                if (data.session_id) sessionId = data.session_id;
+            }
+        } catch (err) {
+            setTyping(false);
+            addMessage('❌ Network error. Please check your connection.', 'bot');
+        } finally {
+            setBusy(false);
+            input.focus();
+        }
+    }
+
+    async function resetConversation() {
+        await fetch('/api/chat/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: sessionId })
+        });
+        messages.innerHTML = '';
+        addMessage('Conversation reset! How can I help you find a property? 🏠', 'bot');
+    }
+})();
+</script>
+
+</body>
+</html>
