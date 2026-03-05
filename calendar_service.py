@@ -45,7 +45,7 @@ SLOT_LABELS = {
 }
 
 # NYC UTC offset (standard time). Switch to -04:00 during daylight saving if needed.
-NYC_UTC_OFFSET = "-05:00"
+NYC_UTC_OFFSET = "+04:00"
 
 
 # ------------------------------------------------------------------ #
